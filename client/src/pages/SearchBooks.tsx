@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
-import { useMutation } from '@apollo/client/react';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { SAVE_BOOK } from '../utils/mutations';
+import { GET_ME } from '../utils/queries';
 import Auth from '../utils/auth';
 import { searchBooks, searchBookSuggestions } from '../utils/API';
 import type { BookSuggestion } from '../utils/API';
@@ -19,6 +20,15 @@ const SearchBooks = () => {
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
 
   const [saveBook] = useMutation(SAVE_BOOK);
+
+  // The server is the source of truth for which books this user has saved
+  // (localStorage is only a cache, and is cleared on login/logout).
+  const { data: meData } = useQuery(GET_ME, { skip: !Auth.loggedIn() });
+  const serverSavedBooks = (meData as { getMe?: { savedBooks?: Book[] } } | undefined)?.getMe?.savedBooks;
+
+  useEffect(() => {
+    if (serverSavedBooks) setSavedBookIds(serverSavedBooks.map((book) => book.bookId));
+  }, [serverSavedBooks]);
 
   useEffect(() => {
     saveBookIds(savedBookIds);
@@ -146,13 +156,29 @@ const SearchBooks = () => {
                     placeholder='Search by title, author, or keyword'
                     aria-label='Search books'
                     autoComplete='off'
+                    role='combobox'
+                    aria-autocomplete='list'
+                    aria-expanded={suggestions.length > 0}
+                    aria-controls='book-suggestions'
+                    aria-activedescendant={
+                      activeSuggestion >= 0 ? `book-suggestion-${activeSuggestion}` : undefined
+                    }
                   />
 
                   {suggestions.length > 0 ? (
-                    <div className='search-suggestions' role='listbox' aria-label='Book suggestions'>
+                    <div
+                      id='book-suggestions'
+                      className='search-suggestions'
+                      role='listbox'
+                      aria-label='Book suggestions'
+                    >
                       {suggestions.map((suggestion, index) => (
                         <button
                           type='button'
+                          role='option'
+                          id={`book-suggestion-${index}`}
+                          aria-selected={index === activeSuggestion}
+                          tabIndex={-1}
                           key={`${suggestion.title}-${suggestion.author}-${index}`}
                           className={`search-suggestion${index === activeSuggestion ? ' is-active' : ''}`}
                           onMouseDown={(event) => event.preventDefault()}
@@ -191,7 +217,11 @@ const SearchBooks = () => {
           ) : null}
         </div>
 
-        {statusMessage ? <div className='status-message'>{statusMessage}</div> : null}
+        {statusMessage ? (
+          <div className='status-message' role='status'>
+            {statusMessage}
+          </div>
+        ) : null}
 
         <Row className='g-4'>
           {searchedBooks.map((book) => {

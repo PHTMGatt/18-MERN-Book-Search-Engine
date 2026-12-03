@@ -20,8 +20,8 @@ export const authenticateToken = ({ req }:{req: Request}) => {
   const authHeader = req.headers.authorization;
 //  console.log('authHeader: ', authHeader);
 
+  // Anonymous requests are normal (searching, logging in), so no log here.
   if(!authHeader) {
-    console.error('No authorization header found'); 
     return req;
   }
 
@@ -29,11 +29,11 @@ export const authenticateToken = ({ req }:{req: Request}) => {
   const secretKey = process.env.JWT_SECRET_KEY || '';
 
   try {
+    // Don't log the decoded payload or the raw error: they carry user details and token text.
     const user = jwt.verify(token, secretKey) as JwtPayload;
-    console.log('user: ', user);
     req.user = user;
-  } catch (err) {
-    console.error('Token verification error: ', err);
+  } catch {
+    // Missing, expired or forged token: treat the request as logged out.
     return req;
   }
 

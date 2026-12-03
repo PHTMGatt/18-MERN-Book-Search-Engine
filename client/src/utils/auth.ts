@@ -30,7 +30,8 @@ class AuthService {
       
       return false;
     } catch (err) {
-      return false;
+      // A token we can't decode (e.g. the string "undefined") is not a login
+      return true;
     }
   }
 
@@ -40,14 +41,16 @@ class AuthService {
   }
 
   login(idToken: string) {
-    // Saves user token to localStorage
+    // Saves user token to localStorage and drops the previous user's saved-book cache
     localStorage.setItem('id_token', idToken);
+    localStorage.removeItem('saved_books');
     window.location.assign('/');
   }
 
   logout() {
     // Clear user token and profile data from localStorage
     localStorage.removeItem('id_token');
+    localStorage.removeItem('saved_books');
     // this will reload the page and reset the state of the application
     window.location.assign('/');
   }

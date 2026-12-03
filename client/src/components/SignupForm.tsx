@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Form, Button, Alert } from 'react-bootstrap';
 import { useMutation } from '@apollo/client/react';
-import { createUser } from '../utils/API';
 import Auth from '../utils/auth';
 import type { User } from '../models/User';
 import { ADD_USER } from '../utils/mutations';
@@ -39,7 +38,6 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
         variables: { username: userFormData.username, email: userFormData.email, password: userFormData.password },
       });
 
-      console.log('New User: ', data);
 
      /* if (!response.ok) {
         throw new Error('something went wrong!');
@@ -47,7 +45,8 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
         */
 
     //  const { token } = await response.json();
-      const token = data.addUser.token;
+      const token = (data as { addUser?: { token?: string } } | undefined)?.addUser?.token;
+      if (!token) throw new Error('Signup did not return a token');
       Auth.login(token);
     } catch (err) {
       console.error(err);
@@ -75,10 +74,11 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
           Something went wrong with your signup!
         </Alert>
 
-        <Form.Group className='mb-3'>
-          <Form.Label htmlFor='username'>Username</Form.Label>
+        <Form.Group className='mb-3' controlId='signup-username'>
+          <Form.Label>Username</Form.Label>
           <Form.Control
             type='text'
+            autoComplete='username'
             placeholder='Your username'
             name='username'
             onChange={handleInputChange}
@@ -88,10 +88,11 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
           <Form.Control.Feedback type='invalid'>Username is required!</Form.Control.Feedback>
         </Form.Group>
 
-        <Form.Group className='mb-3'>
-          <Form.Label htmlFor='email'>Email</Form.Label>
+        <Form.Group className='mb-3' controlId='signup-email'>
+          <Form.Label>Email</Form.Label>
           <Form.Control
             type='email'
+            autoComplete='email'
             placeholder='Your email address'
             name='email'
             onChange={handleInputChange}
@@ -101,10 +102,11 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
           <Form.Control.Feedback type='invalid'>Email is required!</Form.Control.Feedback>
         </Form.Group>
 
-        <Form.Group className='mb-3'>
-          <Form.Label htmlFor='password'>Password</Form.Label>
+        <Form.Group className='mb-3' controlId='signup-password'>
+          <Form.Label>Password</Form.Label>
           <Form.Control
             type='password'
+            autoComplete='new-password'
             placeholder='Your password'
             name='password'
             onChange={handleInputChange}

@@ -14,7 +14,7 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
   const [validated] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
 
-  const [login, { error }] = useMutation(LOGIN_USER);
+  const [login] = useMutation(LOGIN_USER);
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
@@ -38,7 +38,9 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
         variables: { email: userFormData.email, password: userFormData.password }
       });
 
-      const { token } = data.login.token;
+      // login.token is the token string itself (destructuring { token } from it gave undefined)
+      const token = (data as { login?: { token?: string } } | undefined)?.login?.token;
+      if (!token) throw new Error('Login did not return a token');
       Auth.login(token);
     } catch (err) {
       console.error(err);
@@ -51,25 +53,18 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
     });
   };
 
-  if(error) {
-    console.error(error); 
-    return (
-      <Alert dismissible onClose={() => setShowAlert(false)} show={showAlert} variant='danger'>
-        Something went wrong with your login credentials!
-      </Alert>
-    );
-  }
-
+  // Errors show in the alert above the form; the form itself stays so the user can try again.
   return (
     <>
       <Form noValidate validated={validated} onSubmit={handleFormSubmit}>
         <Alert dismissible onClose={() => setShowAlert(false)} show={showAlert} variant='danger'>
           Something went wrong with your login credentials!
         </Alert>
-        <Form.Group className='mb-3'>
-          <Form.Label htmlFor='email'>Email</Form.Label>
+        <Form.Group className='mb-3' controlId='login-email'>
+          <Form.Label>Email</Form.Label>
           <Form.Control
-            type='text'
+            type='email'
+            autoComplete='email'
             placeholder='Your email'
             name='email'
             onChange={handleInputChange}
@@ -79,10 +74,11 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
           <Form.Control.Feedback type='invalid'>Email is required!</Form.Control.Feedback>
         </Form.Group>
 
-        <Form.Group className='mb-3'>
-          <Form.Label htmlFor='password'>Password</Form.Label>
+        <Form.Group className='mb-3' controlId='login-password'>
+          <Form.Label>Password</Form.Label>
           <Form.Control
             type='password'
+            autoComplete='current-password'
             placeholder='Your password'
             name='password'
             onChange={handleInputChange}
