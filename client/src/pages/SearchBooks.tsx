@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
-import { useMutation } from '@apollo/client/react';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { SAVE_BOOK } from '../utils/mutations';
+import { GET_ME } from '../utils/queries';
 import Auth from '../utils/auth';
 import { searchBooks, searchBookSuggestions } from '../utils/API';
 import type { BookSuggestion } from '../utils/API';
@@ -20,18 +21,28 @@ const SearchBooks = () => {
 
   const [saveBook] = useMutation(SAVE_BOOK);
 
+  // The server is the source of truth for which books this user has saved
+  // (localStorage is only a cache, and is cleared on login/logout).
+  const { data: meData } = useQuery(GET_ME, { skip: !Auth.loggedIn() });
+  const serverSavedIds = meData?.getMe?.savedBooks?.map((book) => book.bookId);
+  const serverSavedKey = serverSavedIds && JSON.stringify(serverSavedIds);
+  // Take the server's list whenever its contents change (compared by value, not
+  // by object, so a refetch with the same books doesn't wipe a fresh save).
+  const [syncedServerKey, setSyncedServerKey] = useState<string>();
+  if (serverSavedIds && serverSavedKey !== syncedServerKey) {
+    setSyncedServerKey(serverSavedKey);
+    setSavedBookIds(serverSavedIds);
+  }
+
   useEffect(() => {
     saveBookIds(savedBookIds);
   }, [savedBookIds]);
 
   useEffect(() => {
+    // Clearing happens where the input changes and where a search starts;
+    // this effect only fetches.
     const query = searchInput.trim();
-    setActiveSuggestion(-1);
-
-    if (query.length < 2 || isSearching) {
-      setSuggestions([]);
-      return;
-    }
+    if (query.length < 2 || isSearching) return;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -76,6 +87,12 @@ const SearchBooks = () => {
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handleSearchInputChange = (value: string) => {
+    setSearchInput(value);
+    setActiveSuggestion(-1);
+    if (value.trim().length < 2) setSuggestions([]);
   };
 
   const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -138,7 +155,7 @@ const SearchBooks = () => {
                   <Form.Control
                     name='searchInput'
                     value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
+                    onChange={(e) => handleSearchInputChange(e.target.value)}
                     onKeyDown={handleSearchKeyDown}
                     onFocus={() => setActiveSuggestion(-1)}
                     type='text'
@@ -146,13 +163,29 @@ const SearchBooks = () => {
                     placeholder='Search by title, author, or keyword'
                     aria-label='Search books'
                     autoComplete='off'
+                    role='combobox'
+                    aria-autocomplete='list'
+                    aria-expanded={suggestions.length > 0}
+                    aria-controls='book-suggestions'
+                    aria-activedescendant={
+                      activeSuggestion >= 0 ? `book-suggestion-${activeSuggestion}` : undefined
+                    }
                   />
 
                   {suggestions.length > 0 ? (
-                    <div className='search-suggestions' role='listbox' aria-label='Book suggestions'>
+                    <div
+                      id='book-suggestions'
+                      className='search-suggestions'
+                      role='listbox'
+                      aria-label='Book suggestions'
+                    >
                       {suggestions.map((suggestion, index) => (
                         <button
                           type='button'
+                          role='option'
+                          id={`book-suggestion-${index}`}
+                          aria-selected={index === activeSuggestion}
+                          tabIndex={-1}
                           key={`${suggestion.title}-${suggestion.author}-${index}`}
                           className={`search-suggestion${index === activeSuggestion ? ' is-active' : ''}`}
                           onMouseDown={(event) => event.preventDefault()}
@@ -191,7 +224,11 @@ const SearchBooks = () => {
           ) : null}
         </div>
 
-        {statusMessage ? <div className='status-message'>{statusMessage}</div> : null}
+        {statusMessage ? (
+          <div className='status-message' role='status'>
+            {statusMessage}
+          </div>
+        ) : null}
 
         <Row className='g-4'>
           {searchedBooks.map((book) => {
