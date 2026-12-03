@@ -29,7 +29,7 @@ class AuthService {
       } 
       
       return false;
-    } catch (err) {
+    } catch {
       // A token we can't decode (e.g. the string "undefined") is not a login
       return true;
     }

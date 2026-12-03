@@ -8,8 +8,7 @@ import { LOGIN_USER } from '../utils/mutations';
 import Auth from '../utils/auth';
 //import type { User } from '../models/User';
 
-// biome-ignore lint/correctness/noEmptyPattern: <explanation>
-const LoginForm = ({}: { handleModalClose: () => void }) => {
+const LoginForm = ({ handleModalClose }: { handleModalClose: () => void }) => {
   const [userFormData, setUserFormData] = useState({ email: '', password: ''});
   const [validated] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
@@ -42,6 +41,7 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
       const token = (data as { login?: { token?: string } } | undefined)?.login?.token;
       if (!token) throw new Error('Login did not return a token');
       Auth.login(token);
+      handleModalClose();
     } catch (err) {
       console.error(err);
       setShowAlert(true);

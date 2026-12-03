@@ -5,8 +5,7 @@ import { useMutation } from '@apollo/client/react';
 import Auth from '../utils/auth';
 import type { User } from '../models/User';
 import { ADD_USER } from '../utils/mutations';
-// biome-ignore lint/correctness/noEmptyPattern: <explanation>
-const SignupForm = ({}: { handleModalClose: () => void }) => {
+const SignupForm = ({ handleModalClose }: { handleModalClose: () => void }) => {
   // set initial form state
   const [userFormData, setUserFormData] = useState<User>({ username: '', email: '', password: '', savedBooks: [] });
   // set state for form validation
@@ -48,6 +47,7 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
       const token = (data as { addUser?: { token?: string } } | undefined)?.addUser?.token;
       if (!token) throw new Error('Signup did not return a token');
       Auth.login(token);
+      handleModalClose();
     } catch (err) {
       console.error(err);
       setShowAlert(true);

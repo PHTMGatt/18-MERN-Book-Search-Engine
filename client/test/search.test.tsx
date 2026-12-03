@@ -48,6 +48,31 @@ describe('search suggestions', () => {
     expect(screen.getAllByRole('option')[0].getAttribute('aria-selected')).toBe('true');
   });
 
+  it('typing resets the highlight, and a short query or a search clears the list', async () => {
+    renderSearch();
+    const input = screen.getByRole('combobox', { name: 'Search books' });
+    fireEvent.change(input, { target: { value: 'hob' } });
+    await screen.findAllByRole('option');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBeTruthy());
+
+    fireEvent.change(input, { target: { value: 'hobb' } });
+    expect(input.getAttribute('aria-activedescendant')).toBeFalsy();
+
+    fireEvent.change(input, { target: { value: 'h' } });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.change(input, { target: { value: 'hob' } });
+    await screen.findAllByRole('option');
+    fireEvent.submit(input.closest('form')!);
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await screen.findByText('The Fellowship');
+    // The list stays closed after the search finishes.
+    await new Promise((r) => setTimeout(r, 400));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
   it('announces status messages to screen readers', async () => {
     const { container } = renderSearch();
     fireEvent.submit(container.querySelector('form')!);

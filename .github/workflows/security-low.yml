@@ -93,8 +93,10 @@ jobs:
           npm run build --prefix server
           npm run build --prefix client
 
-      - name: Type check client (uses the server's TypeScript)
-        run: npm run typecheck --prefix client
+      - name: Lint and type check client
+        run: |
+          npm run lint --prefix client
+          npm run typecheck --prefix client
 
       - name: Test
         run: npm test
