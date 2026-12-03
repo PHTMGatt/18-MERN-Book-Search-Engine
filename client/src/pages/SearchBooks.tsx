@@ -24,7 +24,7 @@ const SearchBooks = () => {
   // The server is the source of truth for which books this user has saved
   // (localStorage is only a cache, and is cleared on login/logout).
   const { data: meData } = useQuery(GET_ME, { skip: !Auth.loggedIn() });
-  const serverSavedBooks = (meData as { getMe?: { savedBooks?: Book[] } } | undefined)?.getMe?.savedBooks;
+  const serverSavedBooks = meData?.getMe?.savedBooks;
 
   useEffect(() => {
     if (serverSavedBooks) setSavedBookIds(serverSavedBooks.map((book) => book.bookId));

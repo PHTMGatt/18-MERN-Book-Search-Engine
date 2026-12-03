@@ -4,7 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { GraphQLError } from 'graphql';
 import LoginForm from '../src/components/LoginForm';
 import SignupForm from '../src/components/SignupForm';
-import { LOGIN_USER } from '../src/utils/mutations';
+import { ADD_USER, LOGIN_USER } from '../src/utils/mutations';
 import Auth from '../src/utils/auth';
 
 afterEach(() => {
@@ -90,5 +90,47 @@ describe('form labels', () => {
       'current-password',
       'new-password',
     ]);
+  });
+});
+
+describe('SignupForm', () => {
+  it('locks Submit while the signup is in flight, so a double click sends one request', async () => {
+    const login = vi.spyOn(Auth, 'login').mockImplementation(() => {});
+    const newUser = { username: 'samwise', email: 'sam@example.com', password: 'potatoes' };
+    const signupSuccess = {
+      request: { query: ADD_USER, variables: newUser },
+      delay: 50,
+      result: {
+        data: {
+          addUser: {
+            __typename: 'Auth',
+            token: 'new.user.token',
+            user: { __typename: 'User', _id: 'u2', username: newUser.username, email: newUser.email },
+          },
+        },
+      },
+    };
+    const { container } = render(
+      <MockedProvider mocks={[signupSuccess]}>
+        <SignupForm handleModalClose={() => {}} />
+      </MockedProvider>
+    );
+    for (const [name, value] of Object.entries(newUser)) {
+      fireEvent.change(container.querySelector<HTMLInputElement>(`input[name=${name}]`)!, {
+        target: { name, value },
+      });
+    }
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Submit' });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fireEvent.click(submit);
+    // Locked before the server answers, not just after the form clears.
+    expect(submit.disabled).toBe(true);
+    expect(login).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(login).toHaveBeenCalledWith('new.user.token'));
+    expect(login).toHaveBeenCalledTimes(1);
+    // A second request would fail and show the error banner after a good signup.
+    expect(screen.queryByText(/Something went wrong with your signup/)).toBeNull();
   });
 });

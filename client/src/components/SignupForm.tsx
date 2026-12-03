@@ -116,7 +116,7 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
           <Form.Control.Feedback type='invalid'>Password is required!</Form.Control.Feedback>
         </Form.Group>
         <Button
-          disabled={!(userFormData.username && userFormData.email && userFormData.password)}
+          disabled={loading || !(userFormData.username && userFormData.email && userFormData.password)}
           type='submit'
           variant='success'>
           Submit
