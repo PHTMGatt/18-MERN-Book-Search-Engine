@@ -83,3 +83,67 @@ test('two reads of the same reader in one request share one database lookup', as
   await send();
   assert.equal(read.mock.callCount(), 2);
 });
+
+test('signups have their own limit per address, checked before any hashing', async t => {
+  const app = await setup(t);
+  t.mock.method(User.collection, 'insertOne', async () => { throw Object.assign(new Error('duplicate'), { code: 11000 }); });
+  const hash = t.mock.method(bcrypt, 'hash', async () => 'fixture');
+  const join = ip => request(app, signup, { u: user.username, e: user.email, p: password() }, { ip });
+  const results = await Promise.all(Array.from({ length: 12 }, () => join('192.0.2.1')));
+  assert.equal(results.filter(result => code(result) === 'RATE_LIMITED').length, 2);
+  assert.equal(hash.mock.callCount(), 10);
+  assert.equal(code(await join('192.0.2.2')), 'BAD_USER_INPUT');
+
+  t.mock.method(User.collection, 'findOne', async () => ({ ...user, password: 'fixture' }));
+  t.mock.method(bcrypt, 'compare', async () => true);
+  assert.ok((await request(app, signin, { e: user.email, p: password() }, { ip: '192.0.2.1' })).body.data?.login.token);
+});
+
+test('a signup refused before hashing does not use up the limit', async t => {
+  const app = await setup(t);
+  t.mock.method(User.collection, 'insertOne', async () => ({}));
+  for (let i = 0; i < 12; i++) {
+    assert.equal(code(await request(app, signup, { u: user.username, e: user.email, p: 'short' })), 'BAD_USER_INPUT');
+  }
+  assert.ok((await request(app, signup, { u: user.username, e: user.email, p: password() })).body.data?.addUser.token);
+});
+
+test('a stranger failing logins on an email cannot keep its reader out', async t => {
+  const app = await setup(t);
+  const right = password();
+  t.mock.method(User.collection, 'findOne', async () => ({ ...user, password: 'fixture' }));
+  t.mock.method(bcrypt, 'compare', async given => given === right);
+  const attempt = (p, ip) => request(app, signin, { e: user.email, p }, { ip });
+  for (let i = 0; i < 40; i++) await attempt(password(), '198.51.100.' + (i % 20));
+  assert.equal(code(await attempt(password(), '192.0.2.9')), 'UNAUTHENTICATED');
+  assert.ok((await attempt(right, '192.0.2.9')).body.data?.login.token);
+});
+
+test('guessing one email from many addresses gets fewer tries at each new address', async t => {
+  const app = await setup(t);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(User.collection, 'findOne', async () => ({ ...user, password: 'fixture' }));
+  const check = t.mock.method(bcrypt, 'compare', async () => false);
+  const triesFrom = async (ip, e = user.email) => {
+    check.mock.resetCalls();
+    for (let i = 0; i < 6; i++) await request(app, signin, { e, p: password() }, { ip });
+    return check.mock.callCount();
+  };
+  for (const last of [1, 2, 3, 4]) assert.equal(await triesFrom('198.51.100.' + last), 5);
+  assert.equal(await triesFrom('198.51.100.5'), 2);
+  assert.equal(await triesFrom('198.51.100.6', 'other@example.org'), 5);
+  now += 15 * 60_000 + 1;
+  assert.equal(await triesFrom('198.51.100.7'), 5);
+});
+
+test('one IPv6 network shares a limit while IPv4 addresses stay separate', async t => {
+  const app = await setup(t);
+  const status = async ip => (await request(app, '{getMe{email}}', {}, { ip })).status;
+  for (let i = 0; i < 120; i++) assert.equal(await status('2001:db8:1:2::' + i.toString(16)), 200);
+  assert.equal(await status('2001:DB8:1:2:ffff:ffff:ffff:ffff'), 429);
+  assert.equal(await status('2001:db8:1:3::1'), 200);
+  for (let i = 0; i < 120; i++) await status('::ffff:192.0.2.1');
+  for (const same of ['::ffff:192.0.2.1', '::ffff:c000:201', '192.0.2.1']) assert.equal(await status(same), 429);
+  for (const other of ['::ffff:192.0.2.2', '192.0.2.3']) assert.equal(await status(other), 200);
+});

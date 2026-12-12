@@ -47,14 +47,14 @@ test('request limiter bounds tracked addresses and reuses expired space', async 
   assert.equal((await send('192.0.2.3')).status, 200);
 });
 
-for (const dimension of ['account', 'address']) {
+for (const dimension of ['account and address', 'address']) {
   test('failed login limit follows the ' + dimension + ' across concurrent requests', async t => {
     const app = await setup(t);
     const check = t.mock.method(User.collection, 'findOne', async () => null);
     t.mock.method(bcrypt, 'compare', async () => false);
-    const count = dimension === 'account' ? 5 : 15;
-    const attempt = i => request(app, signin, { e: dimension === 'account' ? user.email : i + '@example.org', p: password() },
-      { ip: dimension === 'address' ? '192.0.2.1' : '192.0.2.' + (i + 1) });
+    const count = dimension === 'address' ? 15 : 5;
+    const attempt = i => request(app, signin, { e: dimension === 'address' ? i + '@example.org' : user.email, p: password() },
+      { ip: '192.0.2.1' });
     const results = await Promise.all(Array.from({ length: count + 1 }, (_, i) => attempt(i)));
     assert.equal(results.filter(r => r.body.errors?.[0].extensions.code === 'RATE_LIMITED').length, 1);
     assert.equal(check.mock.callCount(), count);

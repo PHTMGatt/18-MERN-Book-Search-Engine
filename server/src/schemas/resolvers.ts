@@ -30,13 +30,16 @@ const resolvers = {
       context.user ? context.me ??= User.findById(context.user._id).select('-__v -password').exec() : null,
   },
   Mutation: {
-    addUser: async (_parent: unknown, args: { username: string; email: string; password: string }) => {
+    addUser: async (_parent: unknown, args: { username: string; email: string; password: string }, context: Context) => {
       const { username, email, password } = args;
+      const release = context.limits.reserveSignup(context.ip);
+      if (!release) throw new VisitorError('Too many signups. Try again later.', 'RATE_LIMITED');
       try {
         const user = await User.create({ username, email, password });
         return { token: signToken(user.username, user.email, user._id), user };
       } catch (error) {
         if (error instanceof mongoose.Error.ValidationError) {
+          release(); // Validation runs before the password is hashed.
           const message = error.errors.password ? 'Use at least 8 characters and at most 72 bytes.'
             : error.errors.email ? 'Enter a valid email address.' : 'Use a username of 1 to 64 characters.';
           throw new VisitorError(message, 'BAD_USER_INPUT');
