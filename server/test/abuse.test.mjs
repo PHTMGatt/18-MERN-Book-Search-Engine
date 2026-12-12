@@ -147,3 +147,73 @@ test('one IPv6 network shares a limit while IPv4 addresses stay separate', async
   for (const same of ['::ffff:192.0.2.1', '::ffff:c000:201', '192.0.2.1']) assert.equal(await status(same), 429);
   for (const other of ['::ffff:192.0.2.2', '192.0.2.3']) assert.equal(await status(other), 200);
 });
+
+// On Render every visitor arrives from a shared Cloudflare or Render address.
+function onRender(t) {
+  process.env.RENDER = 'true';
+  process.env.NODE_ENV = 'production';
+  t.after(() => { delete process.env.RENDER; process.env.NODE_ENV = 'test'; });
+}
+
+const arrive = (app, visitor, forwarded = '198.51.100.1') => request(app, '{getMe{email}}', {}, {
+  headers: { 'x-forwarded-for': forwarded, ...(visitor === undefined ? {} : { 'cf-connecting-ip': visitor }) },
+});
+
+test('on Render a visitor gets no new allowance by changing X-Forwarded-For', async t => {
+  onRender(t);
+  const app = await setup(t);
+  for (let i = 0; i < 120; i++) await arrive(app, '192.0.2.1', '198.51.100.' + i);
+  assert.equal((await arrive(app, '192.0.2.1', '198.51.100.200')).status, 429);
+});
+
+test('on Render visitors behind one shared address keep separate allowances', async t => {
+  onRender(t);
+  const app = await setup(t);
+  for (let i = 0; i < 120; i++) await arrive(app, '192.0.2.1');
+  assert.equal((await arrive(app, '192.0.2.1')).status, 429);
+  assert.equal((await arrive(app, '192.0.2.2')).status, 200);
+
+  t.mock.method(User.collection, 'insertOne', async () => { throw Object.assign(new Error('duplicate'), { code: 11000 }); });
+  t.mock.method(User.collection, 'findOne', async () => null);
+  t.mock.method(bcrypt, 'hash', async () => 'fixture');
+  t.mock.method(bcrypt, 'compare', async () => false);
+  const from = (visitor, operation, variables) => request(app, operation, variables, {
+    headers: { 'x-forwarded-for': '198.51.100.1', 'cf-connecting-ip': visitor },
+  });
+  const join = visitor => from(visitor, signup, { u: user.username, e: user.email, p: password() });
+  const guess = (visitor, i) => from(visitor, signin, { e: i + '@example.org', p: password() });
+  for (let i = 0; i < 10; i++) await join('192.0.2.3');
+  for (let i = 0; i < 15; i++) await guess('192.0.2.3', i);
+  assert.equal(code(await join('192.0.2.3')), 'RATE_LIMITED');
+  assert.equal(code(await guess('192.0.2.3', 'x')), 'RATE_LIMITED');
+  assert.equal(code(await join('192.0.2.4')), 'BAD_USER_INPUT');
+  assert.equal(code(await guess('192.0.2.4', 'x')), 'UNAUTHENTICATED');
+});
+
+test('on Render one IPv6 network still shares a limit', async t => {
+  onRender(t);
+  const app = await setup(t);
+  for (let i = 0; i < 120; i++) await arrive(app, '2001:db8:1:2::' + i.toString(16), '198.51.100.' + i);
+  assert.equal((await arrive(app, '2001:db8:1:2:ffff::1')).status, 429);
+  assert.equal((await arrive(app, '2001:db8:1:3::1')).status, 200);
+});
+
+test('outside Render a visitor cannot pick their address with a header', async t => {
+  for (const value of [undefined, 'false', '1']) {
+    if (value) process.env.RENDER = value;
+    t.after(() => { delete process.env.RENDER; });
+    const app = await setup(t);
+    const send = visitor => request(app, '{getMe{email}}', {}, { headers: { 'cf-connecting-ip': visitor } });
+    for (let i = 0; i < 120; i++) await send('192.0.2.' + i);
+    assert.equal((await send('203.0.113.9')).status, 429);
+  }
+});
+
+test('on Render an unusable visitor header falls back to the request address', async t => {
+  onRender(t);
+  const app = await setup(t);
+  const unusable = ['', 'nonsense', '192.0.2.300', '192.0.2.1, 192.0.2.2', '192.0.2.1:443', undefined];
+  for (let i = 0; i < 120; i++) assert.equal((await arrive(app, unusable[i % unusable.length])).status, 200);
+  for (const visitor of unusable) assert.equal((await arrive(app, visitor)).status, 429);
+  assert.equal((await arrive(app, 'nonsense', '198.51.100.2')).status, 200);
+});

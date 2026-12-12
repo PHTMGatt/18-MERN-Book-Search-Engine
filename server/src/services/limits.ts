@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { isIPv6 } from 'node:net';
+import { isIP, isIPv6 } from 'node:net';
+import type { Request } from 'express';
 
 // Entries expire in insertion order. Keep active counters when the map fills.
 class WindowLimit {
@@ -27,6 +28,15 @@ class WindowLimit {
       if (--entry.count === 0) this.entries.delete(key);
     };
   }
+}
+
+// Render puts Cloudflare and its own proxy in front of the app, so req.ip can be an address many visitors share.
+// Cloudflare names the visitor in CF-Connecting-IP and refuses a public request that brings its own.
+// Anywhere else anyone could send that header, so it is ignored.
+export function visitorAddress(req: Request) {
+  const visitor = req.headers['cf-connecting-ip'];
+  if (process.env.RENDER === 'true' && typeof visitor === 'string' && isIP(visitor)) return visitor;
+  return req.ip ?? 'unknown';
 }
 
 // One IPv6 customer normally holds a whole /64, so count that network as one address.

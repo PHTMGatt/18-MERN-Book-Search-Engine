@@ -10,6 +10,7 @@ dotenv.config = () => ({});
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET_KEY = randomBytes(32).toString('hex');
 delete process.env.APOLLO_KEY;
+delete process.env.RENDER;
 mongoose.set('bufferCommands', false);
 
 export const { createApp } = await import('../dist/app.js');
