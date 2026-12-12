@@ -82,7 +82,14 @@ NODE_ENV=production npm start   # app + GraphQL at http://localhost:3001
 
 On Windows PowerShell, use `$env:NODE_ENV="production"; npm start`. Render runs `npm run render-build`, then `npm start`.
 
-There is no test suite. CI (`security-low`) runs a secrets scan, `npm audit` and the build on every pull request.
+**Tests** (no database or browser needed):
+
+```bash
+npm --prefix server test
+npm --prefix client test
+```
+
+CI (`security-low`) runs a secrets scan, `npm audit` and the build on every pull request. It does not run the tests.
 
 ---
 
