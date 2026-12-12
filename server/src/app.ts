@@ -9,7 +9,11 @@ import { authenticateToken, checkSigningSecret } from './services/auth.js';
 import { createLimits } from './services/limits.js';
 import { securityHeaders } from './services/headers.js';
 import { oneMutation } from './schemas/oneMutation.js';
+import { repeatedFields } from './schemas/repeatedFields.js';
 import { VisitorError } from './schemas/resolvers.js';
+
+// The client's largest operation, addUser, is 47 tokens once Apollo adds __typename.
+const maxQueryTokens = 100;
 
 export async function createApp({ maxKeys }: { maxKeys?: number } = {}) {
   checkSigningSecret();
@@ -17,7 +21,8 @@ export async function createApp({ maxKeys }: { maxKeys?: number } = {}) {
   const limits = createLimits(maxKeys);
   const server = new ApolloServer({
     typeDefs, resolvers,
-    validationRules: [oneMutation],
+    parseOptions: { maxTokens: maxQueryTokens },
+    validationRules: [oneMutation, repeatedFields],
     introspection: !production,
     allowBatchedHttpRequests: false,
     includeStacktraceInErrorResponses: false,

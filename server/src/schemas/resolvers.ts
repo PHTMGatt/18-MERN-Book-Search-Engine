@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import mongoose from 'mongoose';
-import User from '../models/User.js';
+import User, { type UserDocument } from '../models/User.js';
 import { signToken, passwordMatches } from '../services/auth.js';
 import type { createLimits } from '../services/limits.js';
 import { BookInputError, saveUserBook, type BookInput } from '../services/savedBooks.js';
@@ -9,6 +9,7 @@ interface Context {
   user?: Express.Request['user'];
   ip: string;
   limits: ReturnType<typeof createLimits>;
+  me?: Promise<UserDocument | null>;
 }
 
 export class VisitorError extends GraphQLError {
@@ -24,8 +25,9 @@ function currentUserId(context: Context) {
 
 const resolvers = {
   Query: {
-    getMe: (_parent: unknown, _args: unknown, { user }: Context) =>
-      user ? User.findById(user._id).select('-__v -password').exec() : null,
+    // The context lasts for one request, so every getMe in it shares one lookup.
+    getMe: (_parent: unknown, _args: unknown, context: Context) =>
+      context.user ? context.me ??= User.findById(context.user._id).select('-__v -password').exec() : null,
   },
   Mutation: {
     addUser: async (_parent: unknown, args: { username: string; email: string; password: string }) => {
