@@ -1,10 +1,17 @@
 // use this to decode a token and get the user's information out of it
 import { jwtDecode } from 'jwt-decode';
+import { saveBookIds } from './localStorage';
 
 interface UserToken {
   name: string;
   exp: number;
 }
+
+// not a method: the navbar passes logout as a plain function, without its `this`
+const forgetReader = () => {
+  localStorage.removeItem('id_token');
+  saveBookIds([]);
+};
 
 // create a new class to instantiate for a user
 class AuthService {
@@ -39,17 +46,25 @@ class AuthService {
     return localStorage.getItem('id_token');
   }
 
-  login(idToken: string) {
+  login(idToken: string, savedBookIds: string[] = []) {
     // Saves user token to localStorage
     localStorage.setItem('id_token', idToken);
+    // the saved list belongs to whoever is logged in, so it never carries over from the last reader
+    saveBookIds(savedBookIds);
     window.location.assign('/');
   }
 
   logout() {
     // Clear user token and profile data from localStorage
-    localStorage.removeItem('id_token');
+    forgetReader();
     // this will reload the page and reset the state of the application
     window.location.assign('/');
+  }
+
+  // the server refused this session: forget it and let the navbar ask for a new login
+  endSession() {
+    forgetReader();
+    window.dispatchEvent(new Event('session-ended'));
   }
 }
 

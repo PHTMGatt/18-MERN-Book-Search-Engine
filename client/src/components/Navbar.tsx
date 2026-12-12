@@ -1,12 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Container, Modal, Nav, Navbar, Tab } from 'react-bootstrap';
+import { Alert, Container, Modal, Nav, Navbar, Tab } from 'react-bootstrap';
 import SignUpForm from './SignupForm';
 import LoginForm from './LoginForm';
 import Auth from '../utils/auth';
 
 const AppNavbar = () => {
   const [showModal, setShowModal] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
+
+  useEffect(() => {
+    const askForLogin = () => {
+      setSessionEnded(true);
+      setShowModal(true);
+    };
+    window.addEventListener('session-ended', askForLogin);
+    return () => window.removeEventListener('session-ended', askForLogin);
+  }, []);
 
   return (
     <>
@@ -63,6 +73,7 @@ const AppNavbar = () => {
             </Modal.Title>
           </Modal.Header>
           <Modal.Body>
+            {sessionEnded ? <Alert variant='info'>Your session has ended. Log in again to continue.</Alert> : null}
             <Tab.Content>
               <Tab.Pane eventKey='login'>
                 <LoginForm handleModalClose={() => setShowModal(false)} />

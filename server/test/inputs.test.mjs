@@ -77,6 +77,15 @@ for (const [key, value] of [
   });
 }
 
+test('a full shelf has its own error code, apart from an invalid book', async t => {
+  const app = await setup(t);
+  const savedBooks = Array.from({ length: 100 }, (_, i) => ({ ...book, bookId: String(i) }));
+  t.mock.method(User.collection, 'findOneAndUpdate', async () => null);
+  t.mock.method(User.collection, 'findOne', async () => ({ ...user, savedBooks }));
+  const result = await request(app, save, { b: { ...book, bookId: 'new' } }, { auth: true });
+  assert.equal(result.body.errors?.[0].extensions.code, 'SHELF_FULL');
+});
+
 for (const scenario of ['duplicate', 'last space']) {
   test('saveBook guards the atomic update at ' + scenario, async t => {
     const app = await setup(t);

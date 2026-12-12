@@ -73,7 +73,7 @@ const resolvers = {
       try {
         return await saveUserBook(_id, bookData);
       } catch (error) {
-        if (error instanceof BookInputError) throw new VisitorError(error.message, 'BAD_USER_INPUT');
+        if (error instanceof BookInputError) throw new VisitorError(error.message, error.code);
         throw error;
       }
     },

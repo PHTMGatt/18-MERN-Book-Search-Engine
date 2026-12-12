@@ -6,6 +6,7 @@ import { useMutation } from '@apollo/client/react';
 import { LOGIN_USER } from '../utils/mutations';
 //import { loginUser } from '../utils/API';
 import Auth from '../utils/auth';
+import type { Book } from '../models/Book';
 //import type { User } from '../models/User';
 
 // biome-ignore lint/correctness/noEmptyPattern: <explanation>
@@ -38,8 +39,8 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
         variables: { email: userFormData.email, password: userFormData.password }
       });
 
-      const { token } = data.login;
-      Auth.login(token);
+      const { token, user } = data.login;
+      Auth.login(token, (user.savedBooks ?? []).map((book: Book) => book.bookId));
     } catch (err) {
       console.error(err);
       setShowAlert(true);
