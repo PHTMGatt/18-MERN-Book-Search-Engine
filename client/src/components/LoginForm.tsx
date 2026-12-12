@@ -38,7 +38,7 @@ const LoginForm = ({}: { handleModalClose: () => void }) => {
         variables: { email: userFormData.email, password: userFormData.password }
       });
 
-      const { token } = data.login.token;
+      const { token } = data.login;
       Auth.login(token);
     } catch (err) {
       console.error(err);

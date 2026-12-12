@@ -1,48 +1,39 @@
 import type { Request } from 'express';
+import { randomBytes } from 'node:crypto';
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-
 import dotenv from 'dotenv';
+import type { UserDocument } from '../models/User.js';
+
 dotenv.config({ quiet: true });
 
-interface JwtPayload {
-  _id: unknown;
-  username: string;
-  email: string,
+export function checkSigningSecret() {
+  const secret = process.env.JWT_SECRET_KEY ?? '';
+  if (process.env.NODE_ENV === 'production' && [...secret.trim()].length < 32) {
+    throw new Error('Set JWT_SECRET_KEY to at least 32 characters before starting the server.');
+  }
 }
 
-// Todo: implement 'authenticateToken' middleware to log headers, extract 'authorization' header, verify JWT, and attach user payload to req
-// Note logs incoming 'headers' and 'authHeader', splits out token, uses 'JWT_SECRET_KEY' to verify, handles errors, and sets req.user as JwtPayload
+// Use the same bcrypt cost as the User model for an unknown account.
+const dummyHash = bcrypt.hashSync(randomBytes(32), 10);
 
-// Idea Research: export const authenticateToken = (req: Request) =>
+export async function passwordMatches(user: UserDocument | null, password: string) {
+  if (user) return user.isCorrectPassword(password);
+  await bcrypt.compare(password, dummyHash);
+  return false;
+}
 
-export const authenticateToken = ({ req }:{req: Request}) => {
-//  console.log('headers: ', req.headers);
-  const authHeader = req.headers.authorization;
-//  console.log('authHeader: ', authHeader);
-
-  if(!authHeader) {
-    console.error('No authorization header found'); 
-    return req;
+export const authenticateToken = ({ req }: { req: Request }) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (token) {
+    try {
+      req.user = jwt.verify(token, process.env.JWT_SECRET_KEY || '', { algorithms: ['HS256'] }) as Express.Request['user'];
+    } catch {
+      // An invalid token leaves the visitor signed out.
+    }
   }
-
-  const token = authHeader.split(' ')[1];
-  const secretKey = process.env.JWT_SECRET_KEY || '';
-
-  try {
-    const user = jwt.verify(token, secretKey) as JwtPayload;
-    console.log('user: ', user);
-    req.user = user;
-  } catch (err) {
-    console.error('Token verification error: ', err);
-    return req;
-  }
-
   return req;
 };
 
-export const signToken = (username: string, email: string, _id: unknown) => {
-  const payload = { username, email, _id };
-  const secretKey = process.env.JWT_SECRET_KEY || '';
-
-  return jwt.sign(payload, secretKey, { expiresIn: '1h' });
-};
+export const signToken = (username: string, email: string, _id: unknown) =>
+  jwt.sign({ username, email, _id }, process.env.JWT_SECRET_KEY || '', { algorithm: 'HS256', expiresIn: '1h' });

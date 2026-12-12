@@ -21,17 +21,26 @@ const userSchema = new Schema<UserDocument>(
       type: String,
       required: true,
       unique: true,
+      maxlength: 64,
     },
     email: {
       type: String,
       required: true,
       unique: true,
-      match: [/.+@.+\..+/, 'Must use a valid email address'],
+      validate: {
+        validator: (value: string) => value.length <= 254 &&
+          /^[^\s@]+@[^.\s@]+(?:\.[^.\s@]+)+$/u.test(value),
+        message: 'Enter a valid email address.',
+      },
     },
     password: {
       type: String,
       required: true,
-      
+      transform: () => undefined,
+      validate: {
+        validator: (value: string) => Buffer.byteLength(value) <= 72 && [...value].length >= 8,
+        message: 'Use at least 8 characters and at most 72 bytes.',
+      },
     },
     // set savedBooks to be an array of data that adheres to the bookSchema
     savedBooks: [bookSchema],

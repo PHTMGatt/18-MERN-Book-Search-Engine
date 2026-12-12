@@ -2,7 +2,8 @@ import type { Request, Response } from 'express';
 // import user model
 import User from '../models/User.js';
 // import sign token function from auth
-import { signToken } from '../services/auth.js';
+import { passwordMatches, signToken } from '../services/auth.js';
+import { BookInputError, saveUserBook } from '../services/savedBooks.js';
 
 // get a single user by either their id or their username
 export const getSingleUser = async (req: Request, res: Response) => {
@@ -19,13 +20,12 @@ export const getSingleUser = async (req: Request, res: Response) => {
 
 // create a user, sign a token, and send it back (to client/src/components/SignUpForm.js)
 export const createUser = async (req: Request, res: Response) => {
-  console.log("incoming data: ", req.body);
   const user = await User.create(req.body);
 
   if (!user) {
     return res.status(400).json({ message: 'Something is wrong!' });
   }
-  const token = signToken(user.username, user.password, user._id);
+  const token = signToken(user.username, user.email, user._id);
   return res.json({ token, user });
 };
 
@@ -33,32 +33,20 @@ export const createUser = async (req: Request, res: Response) => {
 // {body} is destructured req.body
 export const login = async (req: Request, res: Response) => {
   const user = await User.findOne({ $or: [{ username: req.body.username }, { email: req.body.email }] });
-  if (!user) {
-    return res.status(400).json({ message: "Can't find this user" });
+  if (!await passwordMatches(user, req.body.password) || !user) {
+    return res.status(400).json({ message: 'Incorrect email or password' });
   }
-
-  const correctPw = await user.isCorrectPassword(req.body.password);
-
-  if (!correctPw) {
-    return res.status(400).json({ message: 'Wrong password!' });
-  }
-  const token = signToken(user.username, user.password, user._id);
+  const token = signToken(user.username, user.email, user._id);
   return res.json({ token, user });
 };
 
-// save a book to a user's `savedBooks` field by adding it to the set (to prevent duplicates)
-// user comes from `req.user` created in the auth middleware function
 export const saveBook = async (req: Request, res: Response) => {
   try {
-    const updatedUser = await User.findOneAndUpdate(
-      { _id: String(req.user._id) },
-      { $addToSet: { savedBooks: req.body } },
-      { new: true, runValidators: true }
-    );
+    const updatedUser = await saveUserBook(String(req.user._id), req.body);
     return res.json(updatedUser);
-  } catch (err) {
-    console.log(err);
-    return res.status(400).json(err);
+  } catch (error) {
+    if (error instanceof BookInputError) return res.status(400).json({ message: error.message });
+    return res.status(500).json({ message: 'Something went wrong.' });
   }
 };
 

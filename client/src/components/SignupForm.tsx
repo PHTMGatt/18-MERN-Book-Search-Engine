@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Form, Button, Alert } from 'react-bootstrap';
 import { useMutation } from '@apollo/client/react';
-import { createUser } from '../utils/API';
 import Auth from '../utils/auth';
 import type { User } from '../models/User';
 import { ADD_USER } from '../utils/mutations';
@@ -11,7 +10,7 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
   // set initial form state
   const [userFormData, setUserFormData] = useState<User>({ username: '', email: '', password: '', savedBooks: [] });
   // set state for form validation
-  const [validated] = useState(false);
+  const [validated, setValidated] = useState(false);
   // set state for alert
   const [showAlert, setShowAlert] = useState(false);
 
@@ -25,28 +24,18 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
   const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    // check if form has everything (as per react-bootstrap docs)
     const form = event.currentTarget;
-    if (form.checkValidity() === false) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
+    const passwordInput = form.elements.namedItem('password') as HTMLInputElement;
+    const password = passwordInput.value;
+    passwordInput.setCustomValidity([...password].length < 8 || new TextEncoder().encode(password).length > 72
+      ? 'Use at least 8 characters and at most 72 bytes.' : '');
+    setValidated(true);
+    if (!form.checkValidity()) return;
 
     try {
-      //const response = await createUser(userFormData);
       const { data } = await addUser({
-      //  variables: { ...userFormData },
         variables: { username: userFormData.username, email: userFormData.email, password: userFormData.password },
       });
-
-      console.log('New User: ', data);
-
-     /* if (!response.ok) {
-        throw new Error('something went wrong!');
-      }
-        */
-
-    //  const { token } = await response.json();
       const token = data.addUser.token;
       Auth.login(token);
     } catch (err) {
@@ -81,6 +70,7 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
             type='text'
             placeholder='Your username'
             name='username'
+            maxLength={64}
             onChange={handleInputChange}
             value={userFormData.username || ''}
             required
@@ -107,11 +97,12 @@ const SignupForm = ({}: { handleModalClose: () => void }) => {
             type='password'
             placeholder='Your password'
             name='password'
+            aria-describedby='signup-password-hint'
             onChange={handleInputChange}
             value={userFormData.password || ''}
             required
           />
-          <Form.Control.Feedback type='invalid'>Password is required!</Form.Control.Feedback>
+          <Form.Text id='signup-password-hint'>Use at least 8 characters and at most 72 bytes.</Form.Text>
         </Form.Group>
         <Button
           disabled={!(userFormData.username && userFormData.email && userFormData.password)}
