@@ -35,16 +35,28 @@ test('production request limit uses the nearest forwarded address only', async t
   assert.equal((await send('192.0.2.4', '192.0.2.5')).status, 200);
 });
 
-test('request limiter bounds tracked addresses and reuses expired space', async t => {
+test('a full request list forgets its oldest address instead of refusing a new one', async t => {
   const app = await setup(t, { maxKeys: 2 });
-  let now = Date.now();
-  t.mock.method(Date, 'now', () => now);
   const send = ip => request(app, query, {}, { ip });
-  assert.equal((await send('192.0.2.1')).status, 200);
-  assert.equal((await send('192.0.2.2')).status, 200);
-  assert.equal((await send('192.0.2.3')).status, 429);
-  now += 60_001;
+  for (const ip of ['192.0.2.1', '192.0.2.2']) {
+    for (let i = 0; i < 120; i++) assert.equal((await send(ip)).status, 200);
+    assert.equal((await send(ip)).status, 429);
+  }
   assert.equal((await send('192.0.2.3')).status, 200);
+  assert.equal((await send('192.0.2.2')).status, 429, 'newer limits stay');
+  assert.equal((await send('192.0.2.1')).status, 200, 'the list stays at two addresses');
+});
+
+test('a full login list cannot keep a reader with the right password out', async t => {
+  const app = await setup(t, { maxKeys: 2 });
+  t.mock.method(User.collection, 'findOne', async () => ({ ...user, password: 'fixture' }));
+  const compare = t.mock.method(bcrypt, 'compare', async () => false);
+  for (let i = 1; i <= 5; i++) {
+    const guess = await request(app, signin, { e: i + '@example.org', p: password() }, { ip: '192.0.2.' + i });
+    assert.equal(guess.body.errors[0].extensions.code, 'UNAUTHENTICATED');
+  }
+  compare.mock.mockImplementation(async () => true);
+  assert.ok((await request(app, signin, { e: user.email, p: password() }, { ip: '192.0.2.9' })).body.data?.login.token);
 });
 
 for (const dimension of ['account and address', 'address']) {

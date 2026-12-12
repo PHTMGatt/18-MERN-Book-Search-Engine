@@ -75,6 +75,18 @@ for (const [name, operation, result, ended] of [
   });
 }
 
+test('a late refusal of an old session leaves a newer login alone', async () => {
+  const { sessionLink } = await load('/src/utils/session.ts');
+  const late = new ApolloLink(() => {
+    Auth.login('second reader', ['three']); // Another tab logs in while the answer is on its way.
+    return of({ data: { getMe: null } });
+  });
+  await send.getMe(new ApolloClient({ link: sessionLink.concat(late), cache: new InMemoryCache() })).catch(() => {});
+  assert.equal(localStorage.getItem('id_token'), 'second reader');
+  assert.deepEqual(getSavedBookIds(), ['three']);
+  assert.ok(!events.includes('session-ended'));
+});
+
 test('a failed save says what the reader can do about it', async () => {
   const { saveErrorMessage } = await load('/src/utils/session.ts');
   const message = code => saveErrorMessage(new CombinedGraphQLErrors(refusal(code)));

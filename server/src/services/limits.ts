@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { isIP, isIPv6 } from 'node:net';
 import type { Request } from 'express';
 
-// Entries expire in insertion order. Keep active counters when the map fills.
+// Entries expire in insertion order. When the map fills, the oldest counter goes, so strangers
+// who fill it cannot keep a new visitor out.
 class WindowLimit {
   private entries = new Map<string, { count: number; limit: number; expires: number }>();
 
@@ -17,7 +18,7 @@ class WindowLimit {
     }
     let entry = this.entries.get(key);
     if (!entry) {
-      if (this.entries.size >= this.capacity) return;
+      if (this.entries.size >= this.capacity) this.entries.delete(this.entries.keys().next().value!);
       entry = { count: 0, limit, expires: now + this.duration };
       this.entries.set(key, entry);
     }

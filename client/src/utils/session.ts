@@ -7,14 +7,17 @@ const refused = (errors: readonly { extensions?: Record<string, unknown> }[] = [
 
 // A changed signing key makes the server treat an unexpired token as signed out:
 // getMe comes back empty and saves are refused. A refused login is only a wrong password.
-export const sessionLink = new ApolloLink((operation, forward) =>
-  forward(operation).pipe(
+export const sessionLink = new ApolloLink((operation, forward) => {
+  const token = Auth.getToken();
+  return forward(operation).pipe(
     tap(({ data, errors }) => {
       const noReader = !errors && data?.getMe === null;
+      // An answer about an older session says nothing about a login made since, in any tab.
+      if (Auth.getToken() !== token) return;
       if (noReader || (operation.operationName !== 'login' && refused(errors))) Auth.endSession();
     })
-  )
-);
+  );
+});
 
 export const saveErrorMessage = (error: unknown) => {
   const errors = CombinedGraphQLErrors.is(error) ? error.errors : [];
