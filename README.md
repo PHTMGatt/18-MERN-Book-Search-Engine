@@ -89,7 +89,7 @@ npm --prefix server test
 npm --prefix client test
 ```
 
-CI (`security-low`) runs a secrets scan, `npm audit` and the build on every pull request. It does not run the tests.
+CI (`security-low`) runs a secrets scan, `npm audit`, the build and these tests on every pull request.
 
 ---
 
