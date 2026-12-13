@@ -3,6 +3,7 @@ export interface Book {
   description: string;
   bookId: string;
   image: string;
-  link: string;
+  // Saved books may carry a link; search results don't.
+  link?: string;
   title: string;
 }

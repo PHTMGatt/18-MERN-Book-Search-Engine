@@ -8,6 +8,7 @@
     "develop": "concurrently \"cd server && npm run watch\" \"cd client && npm run dev\"",
     "install": "cd server && npm i --include=dev && cd ../client && npm i --include=dev",
     "build": "concurrently \"cd server && npm run build\" \"cd client && npm run build\"",
+    "test": "cd server && npm test && cd ../client && npm test",
     "render-build": "npm install --include=dev && npm run build",
     "dev": "npm run build && npm run develop"
   },

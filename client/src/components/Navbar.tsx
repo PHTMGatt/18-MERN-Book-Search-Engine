@@ -7,10 +7,18 @@ import Auth from '../utils/auth';
 
 const AppNavbar = () => {
   const [showModal, setShowModal] = useState(false);
+  // Controlled so the mobile menu closes after a link is picked and the toggle can report its state
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <>
-      <Navbar expand='lg' className='app-navbar'>
+      <Navbar
+        expand='lg'
+        className='app-navbar'
+        expanded={menuOpen}
+        onToggle={setMenuOpen}
+        collapseOnSelect
+      >
         <Container>
           <Navbar.Brand as={Link} to='/' className='brand-link'>
             <span className='brand-mark'>B</span>
@@ -20,19 +28,26 @@ const AppNavbar = () => {
             </span>
           </Navbar.Brand>
 
-          <Navbar.Toggle aria-controls='navbar' />
+          <Navbar.Toggle aria-controls='navbar' aria-expanded={menuOpen} />
           <Navbar.Collapse id='navbar'>
             <Nav className='ms-auto align-items-lg-center gap-lg-2'>
-              <Nav.Link as={Link} to='/'>Search Books</Nav.Link>
+              <Nav.Link as={Link} to='/' eventKey='search'>Search Books</Nav.Link>
               {Auth.loggedIn() ? (
                 <>
-                  <Nav.Link as={Link} to='/saved'>My Books</Nav.Link>
+                  <Nav.Link as={Link} to='/saved' eventKey='saved'>My Books</Nav.Link>
                   <button type='button' className='nav-action nav-action--ghost' onClick={Auth.logout}>
                     Logout
                   </button>
                 </>
               ) : (
-                <button type='button' className='nav-action' onClick={() => setShowModal(true)}>
+                <button
+                  type='button'
+                  className='nav-action'
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowModal(true);
+                  }}
+                >
                   Login / Sign Up
                 </button>
               )}

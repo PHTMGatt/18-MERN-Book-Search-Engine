@@ -30,7 +30,7 @@ const SavedBooks = () => {
   if (!Auth.loggedIn()) {
     return (
       <Container className='results-section'>
-        <div className='status-message'>Log in to view and manage your saved books.</div>
+        <div className='status-message' role='status'>Log in to view and manage your saved books.</div>
       </Container>
     );
   }
@@ -38,7 +38,7 @@ const SavedBooks = () => {
   if (loading) {
     return (
       <Container className='results-section'>
-        <div className='status-message'>Loading your saved books…</div>
+        <div className='status-message' role='status'>Loading your saved books…</div>
       </Container>
     );
   }
@@ -46,7 +46,7 @@ const SavedBooks = () => {
   if (error || !user) {
     return (
       <Container className='results-section'>
-        <div className='status-message'>Your saved books could not be loaded right now.</div>
+        <div className='status-message' role='status'>Your saved books could not be loaded right now.</div>
       </Container>
     );
   }
@@ -76,7 +76,7 @@ const SavedBooks = () => {
         </div>
 
         {savedBooks.length === 0 ? (
-          <div className='status-message'>Search for a book and save it to start building your shelf.</div>
+          <div className='status-message' role='status'>Search for a book and save it to start building your shelf.</div>
         ) : (
           <Row className='g-4'>
             {savedBooks.map((book) => (
