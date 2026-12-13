@@ -57,3 +57,13 @@ test('silent suggestions end too', async () => {
   openLibrary = silent;
   await assert.rejects(soon(searchBookSuggestions('hobbit')), /Too slow/);
 });
+
+test('a browser without AbortSignal.timeout can still search', async t => {
+  const { timeout } = AbortSignal;
+  AbortSignal.timeout = undefined;
+  t.after(() => { AbortSignal.timeout = timeout; });
+  google = async () => ({ ok: false });
+  openLibrary = async () => shelf;
+  assert.equal((await soon(searchBooks('hobbit'))).length, 1);
+  assert.equal((await soon(searchBookSuggestions('hobbit'))).length, 1);
+});

@@ -6,7 +6,7 @@ export function securityHeaders(production: boolean): RequestHandler {
     "frame-ancestors 'none'", "form-action 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: https://books.google.com https://books.googleusercontent.com https://covers.openlibrary.org https://*.archive.org",
+    "img-src 'self' data: https://books.google.com https://books.googleusercontent.com https://covers.openlibrary.org https://archive.org https://*.archive.org",
     "connect-src 'self' https://www.googleapis.com https://openlibrary.org",
   ];
   if (production) policy.push('upgrade-insecure-requests');

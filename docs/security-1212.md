@@ -1,6 +1,6 @@
 # Google Books security fixes
 
-**Local worktree only.** All 61 server tests and 8 client tests pass. Both builds pass. Before deploying, check that the production JWT signing secret has at least 32 characters after trimming. A missing or shorter secret will stop the live site from starting.
+**Local worktree only.** All 62 server tests and 14 client tests pass. Both builds pass. Before deploying, check that the production JWT signing secret has at least 32 characters after trimming. A missing or shorter secret will stop the live site from starting.
 
 | Hole | Change | Passing regression tests |
 | --- | --- | --- |

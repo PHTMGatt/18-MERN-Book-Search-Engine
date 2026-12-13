@@ -100,6 +100,8 @@ const normalizeOpenLibrary = (docs: OpenLibraryDoc[] = []): Book[] =>
 // Google gets less time, because Open Library can still step in.
 const GOOGLE_LIMIT_MS = 8_000;
 const OPEN_LIBRARY_LIMIT_MS = 20_000;
+// Browsers from before 2022 can't set a limit. They search without one.
+const timeLimit = (ms: number) => AbortSignal.timeout?.(ms);
 
 export const searchBooks = async (query: string): Promise<Book[]> => {
   const encodedQuery = encodeURIComponent(query.trim());
@@ -107,7 +109,7 @@ export const searchBooks = async (query: string): Promise<Book[]> => {
   try {
     const googleResponse = await fetch(
       `https://www.googleapis.com/books/v1/volumes?q=${encodedQuery}&maxResults=30`,
-      { signal: AbortSignal.timeout(GOOGLE_LIMIT_MS) }
+      { signal: timeLimit(GOOGLE_LIMIT_MS) }
     );
 
     if (googleResponse.ok) {
@@ -121,7 +123,7 @@ export const searchBooks = async (query: string): Promise<Book[]> => {
 
   const openLibraryResponse = await fetch(
     `https://openlibrary.org/search.json?q=${encodedQuery}&limit=30&fields=key,title,author_name,cover_i,first_sentence`,
-    { signal: AbortSignal.timeout(OPEN_LIBRARY_LIMIT_MS) }
+    { signal: timeLimit(OPEN_LIBRARY_LIMIT_MS) }
   );
 
   if (!openLibraryResponse.ok) {
@@ -139,7 +141,7 @@ export const searchBookSuggestions = async (query: string): Promise<BookSuggesti
   const encodedQuery = encodeURIComponent(trimmedQuery);
   const response = await fetch(
     `https://openlibrary.org/search.json?q=${encodedQuery}&limit=10&fields=title,author_name`,
-    { signal: AbortSignal.timeout(OPEN_LIBRARY_LIMIT_MS) }
+    { signal: timeLimit(OPEN_LIBRARY_LIMIT_MS) }
   );
 
   if (!response.ok) return [];

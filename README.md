@@ -63,7 +63,7 @@ npm install        # its install script also installs server/ and client/
 | `PORT` | Server port | `3001` |
 | `NODE_ENV` | Set to `production` to serve `client/dist` from Express | unset |
 
-Put `JWT_SECRET_KEY` in `server/.env`. Set `MONGODB_URI` in your shell or host environment (as Render does): the server connects to MongoDB before it loads `server/.env`, so a `MONGODB_URI` in that file is ignored. Without it, the server uses the local default.
+Put `JWT_SECRET_KEY` in `server/.env`. A `MONGODB_URI` in that file is used too, so keep a live database address out of it: a local run would change real data. Without one, the server uses the local default. On Render, both are set in the service's environment.
 
 ### Run
 

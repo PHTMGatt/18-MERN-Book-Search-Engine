@@ -100,7 +100,7 @@ test('production headers protect pages and permit the client resources', async t
   assert.deepEqual(csp['script-src'], ["'self'"]);
   assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
   for (const [key, sources] of Object.entries({
-    'img-src': ["'self'", 'https://books.google.com', 'https://covers.openlibrary.org'],
+    'img-src': ["'self'", 'https://books.google.com', 'https://covers.openlibrary.org', 'https://archive.org', 'https://*.archive.org'],
     'connect-src': ["'self'", 'https://www.googleapis.com', 'https://openlibrary.org'],
     'style-src': ["'self'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com'],
