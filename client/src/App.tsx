@@ -5,6 +5,7 @@ import { ApolloProvider } from '@apollo/client/react';
 import { Outlet } from 'react-router-dom';
 
 import Navbar from './components/Navbar';
+import { sessionLink } from './utils/session';
 
 const httpLink = new HttpLink({
   uri: '/graphql',
@@ -22,7 +23,7 @@ const authLink = new SetContextLink(({ headers }) => {
 });
 
 const client = new ApolloClient({
-  link: authLink.concat(httpLink),
+  link: sessionLink.concat(authLink).concat(httpLink),
   cache: new InMemoryCache(),
 });
 

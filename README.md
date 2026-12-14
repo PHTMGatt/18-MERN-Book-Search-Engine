@@ -3,6 +3,8 @@
 > A GraphQL‑powered Google Books search & personal library app built on the MERN stack.  
 > Search for books, sign up/log in, save favorites, and manage your reading list—all deployed on Render with MongoDB Atlas.
 
+**Who did what:** this started from edX Boot Camps starter code, a working REST version of the book search. Bryen Gatt converted it to a GraphQL API with Apollo Server and Apollo Client, and deployed it to Render.
+
 [![Live demo](https://img.shields.io/badge/live%20demo-online-2ea44f)](https://one8-mern-book-search-engine.onrender.com)
 
 ![BookFinder home page with book search](docs/screenshot.png)
@@ -63,7 +65,7 @@ npm install        # its install script also installs server/ and client/
 | `PORT` | Server port | `3001` |
 | `NODE_ENV` | Set to `production` to serve `client/dist` from Express | unset |
 
-Put `JWT_SECRET_KEY` in `server/.env`. Set `MONGODB_URI` in your shell or host environment (as Render does): the server connects to MongoDB before it loads `server/.env`, so a `MONGODB_URI` in that file is ignored. Without it, the server uses the local default.
+Put `JWT_SECRET_KEY` in `server/.env`. A `MONGODB_URI` in that file is used too, so keep a live database address out of it: a local run would change real data. Without one, the server uses the local default. On Render, both are set in the service's environment.
 
 ### Run
 
@@ -82,7 +84,14 @@ NODE_ENV=production npm start   # app + GraphQL at http://localhost:3001
 
 On Windows PowerShell, use `$env:NODE_ENV="production"; npm start`. Render runs `npm run render-build`, then `npm start`.
 
-There is no test suite. CI (`security-low`) runs a secrets scan, `npm audit` and the build on every pull request.
+**Tests** (no database or browser needed):
+
+```bash
+npm --prefix server test
+npm --prefix client test
+```
+
+CI (`security-low`) runs a secrets scan, `npm audit`, the build and these tests on every pull request.
 
 ---
 

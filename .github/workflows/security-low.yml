@@ -1,12 +1,13 @@
 # security-low
-# LOW: every PR and every claude-forge push. Secrets scan, npm audit, config check and build (a few minutes).
+# LOW: every PR and every push to main or claude-forge. Secrets scan, npm audit, config check, build and tests (a few minutes).
 # Read-only: no secrets, no deploys.
 name: security-low
 
 on:
   pull_request:
   push:
-    branches: [claude-forge]
+    # main too: Render only deploys a commit that has a passed check, and nothing else runs on a merge.
+    branches: [main, claude-forge]
 
 permissions:
   contents: read
@@ -92,3 +93,8 @@ jobs:
         run: |
           npm run build --prefix server
           npm run build --prefix client
+
+      - name: Test
+        run: |
+          npm test --prefix server
+          npm test --prefix client

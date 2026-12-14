@@ -7,6 +7,7 @@ import Auth from '../utils/auth';
 import { searchBooks, searchBookSuggestions } from '../utils/API';
 import type { BookSuggestion } from '../utils/API';
 import { getSavedBookIds, saveBookIds } from '../utils/localStorage';
+import { saveErrorMessage } from '../utils/session';
 import type { Book } from '../models/Book';
 
 const SearchBooks = () => {
@@ -119,7 +120,7 @@ const SearchBooks = () => {
       );
     } catch (err) {
       console.error(err);
-      setStatusMessage('That book could not be saved. Please try again.');
+      setStatusMessage(saveErrorMessage(err));
     }
   };
 
