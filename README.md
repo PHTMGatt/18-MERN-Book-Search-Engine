@@ -3,6 +3,8 @@
 > A GraphQL‑powered Google Books search & personal library app built on the MERN stack.  
 > Search for books, sign up/log in, save favorites, and manage your reading list—all deployed on Render with MongoDB Atlas.
 
+**Who did what:** this started from edX Boot Camps starter code, a working REST version of the book search. Bryen Gatt converted it to a GraphQL API with Apollo Server and Apollo Client, and deployed it to Render.
+
 [![Live demo](https://img.shields.io/badge/live%20demo-online-2ea44f)](https://one8-mern-book-search-engine.onrender.com)
 
 ![BookFinder home page with book search](docs/screenshot.png)
