@@ -313,6 +313,29 @@ a {
   box-shadow: 0 18px 30px rgba(0, 0, 0, 0.36);
 }
 
+.shelf-card {
+  flex-direction: row !important;
+}
+
+.shelf-card .book-cover-wrap {
+  flex: 0 0 42%;
+  padding: 1.5rem;
+}
+
+.shelf-card .book-cover {
+  max-width: 100%;
+  max-height: 290px;
+}
+
+.shelf-card .card-body {
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.shelf-card .save-button {
+  margin-top: 0 !important;
+}
+
 .book-cover-placeholder {
   display: grid;
   width: 155px;

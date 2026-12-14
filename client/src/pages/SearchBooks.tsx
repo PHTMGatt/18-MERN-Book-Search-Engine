@@ -8,6 +8,7 @@ import { searchBooks, searchBookSuggestions } from '../utils/API';
 import type { BookSuggestion } from '../utils/API';
 import { getSavedBookIds, saveBookIds } from '../utils/localStorage';
 import { saveErrorMessage } from '../utils/session';
+import { shelfBooks, shelfFirst } from '../utils/shelf';
 import type { Book } from '../models/Book';
 
 const SearchBooks = () => {
@@ -63,7 +64,7 @@ const SearchBooks = () => {
     setActiveSuggestion(-1);
 
     try {
-      const bookData = await searchBooks(query);
+      const bookData = shelfFirst(query, await searchBooks(query));
       setSearchedBooks(bookData);
       setSearchInput('');
 
@@ -110,7 +111,7 @@ const SearchBooks = () => {
   };
 
   const handleSaveBook = async (bookId: string) => {
-    const bookToSave = searchedBooks.find((book) => book.bookId === bookId);
+    const bookToSave = [...searchedBooks, ...shelfBooks].find((book) => book.bookId === bookId);
     if (!bookToSave || !Auth.loggedIn()) return;
 
     try {
@@ -122,6 +123,38 @@ const SearchBooks = () => {
       console.error(err);
       setStatusMessage(saveErrorMessage(err));
     }
+  };
+
+  const isShelf = searchedBooks.length === 0;
+
+  const bookCard = (book: Book, look = '') => {
+    const isSaved = savedBookIds.includes(book.bookId);
+
+    return (
+      <Card className={`book-card h-100 ${look}`}>
+        <div className='book-cover-wrap'>
+          {book.image ? (
+            <Card.Img src={book.image} alt={`Cover for ${book.title}`} className='book-cover' />
+          ) : (
+            <div className='book-cover-placeholder'>No cover</div>
+          )}
+        </div>
+        <Card.Body className='d-flex flex-column'>
+          <Card.Title>{book.title}</Card.Title>
+          <p className='book-authors'>{book.authors.join(', ')}</p>
+          <Card.Text className='book-description'>{book.description}</Card.Text>
+          {Auth.loggedIn() ? (
+            <Button
+              disabled={isSaved}
+              className='mt-auto save-button'
+              onClick={() => void handleSaveBook(book.bookId)}
+            >
+              {isSaved ? 'Saved' : 'Save to My Books'}
+            </Button>
+          ) : null}
+        </Card.Body>
+      </Card>
+    );
   };
 
   return (
@@ -180,52 +213,36 @@ const SearchBooks = () => {
       <Container className='results-section'>
         <div className='section-heading'>
           <div>
-            <span className='eyebrow'>Results</span>
+            <span className='eyebrow'>{isShelf ? 'From Bryen’s shelf' : 'Results'}</span>
             <h2>
-              {searchedBooks.length
-                ? `${searchedBooks.length} ${searchedBooks.length === 1 ? 'book' : 'books'} found`
-                : 'Search to explore books'}
+              {isShelf
+                ? 'Start with one of these'
+                : `${searchedBooks.length} ${searchedBooks.length === 1 ? 'book' : 'books'} found`}
             </h2>
           </div>
-          {!Auth.loggedIn() && searchedBooks.length > 0 ? (
+          {!Auth.loggedIn() ? (
             <span className='helper-text'>Log in to save books to your shelf.</span>
           ) : null}
         </div>
 
         {statusMessage ? <div className='status-message'>{statusMessage}</div> : null}
 
-        <Row className='g-4'>
-          {searchedBooks.map((book) => {
-            const isSaved = savedBookIds.includes(book.bookId);
-
-            return (
-              <Col sm={12} md={6} lg={4} key={book.bookId}>
-                <Card className='book-card h-100'>
-                  <div className='book-cover-wrap'>
-                    {book.image ? (
-                      <Card.Img src={book.image} alt={`Cover for ${book.title}`} className='book-cover' />
-                    ) : (
-                      <div className='book-cover-placeholder'>No cover</div>
-                    )}
-                  </div>
-                  <Card.Body className='d-flex flex-column'>
-                    <Card.Title>{book.title}</Card.Title>
-                    <p className='book-authors'>{book.authors.join(', ')}</p>
-                    <Card.Text className='book-description'>{book.description}</Card.Text>
-                    {Auth.loggedIn() ? (
-                      <Button
-                        disabled={isSaved}
-                        className='mt-auto save-button'
-                        onClick={() => void handleSaveBook(book.bookId)}
-                      >
-                        {isSaved ? 'Saved' : 'Save to My Books'}
-                      </Button>
-                    ) : null}
-                  </Card.Body>
-                </Card>
+        {isShelf ? (
+          <Row className='g-4'>
+            {shelfBooks.map((book) => (
+              <Col xs={12} lg={6} key={book.bookId}>
+                {bookCard(book, 'shelf-card')}
               </Col>
-            );
-          })}
+            ))}
+          </Row>
+        ) : null}
+
+        <Row className='g-4'>
+          {searchedBooks.map((book) => (
+            <Col sm={12} md={6} lg={4} key={book.bookId}>
+              {bookCard(book)}
+            </Col>
+          ))}
         </Row>
       </Container>
     </>
